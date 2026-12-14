@@ -1,0 +1,104 @@
+.admin-main {
+    max-width: 800px;
+    padding: 32px 0 60px;
+}
+
+.panel {
+    padding: 24px;
+    margin: 18px 0;
+    border: 1px solid #30394b;
+    border-radius: 16px;
+    background: #191e2b;
+}
+
+label {
+    display: block;
+    margin: 15px 0 6px;
+    font-weight: 700;
+}
+
+input,
+textarea {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid #3a455b;
+    border-radius: 9px;
+    background: #10131c;
+    color: #f5f7fb;
+    font: inherit;
+}
+
+textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+button {
+    display: inline-block;
+    margin: 14px 8px 0 0;
+    padding: 11px 16px;
+    border: 0;
+    border-radius: 9px;
+    background: #91f2c3;
+    color: #102019;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+button.secondary {
+    background: #30394b;
+    color: #fff;
+}
+
+button.delete-button {
+    background: #8f3848;
+    color: #fff;
+}
+
+button.delete-button:hover {
+    background: #ad4658;
+}
+
+.message {
+    padding: 12px;
+    border-radius: 9px;
+    background: #20372f;
+}
+
+.error {
+    background: #482b32;
+}
+
+.item {
+    padding: 16px 0;
+    border-top: 1px solid #30394b;
+}
+
+.hint {
+    color: #aab3c5;
+}
+
+.drop-zone {
+    padding: 28px;
+    border: 2px dashed #526178;
+    border-radius: 12px;
+    background: #10131c;
+    text-align: center;
+}
+
+.drop-zone.drag-over {
+    border-color: #91f2c3;
+    background: #152b25;
+}
+
+.drop-zone input {
+    max-width: 100%;
+    margin-top: 8px;
+}
+
+.file-status {
+    margin-bottom: 0;
+    color: #aab3c5;
+    overflow-wrap: anywhere;
+}
