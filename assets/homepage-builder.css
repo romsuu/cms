@@ -1,0 +1,211 @@
+/* Admini avalehe ehitaja */
+
+.builder-add-buttons,
+.builder-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.builder-block {
+    margin-top: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-light);
+}
+
+.builder-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.builder-block-header h3 {
+    margin: 0;
+}
+
+.builder-block label:not(.builder-check) {
+    display: block;
+    margin-top: 0.9rem;
+}
+
+.builder-block input[type="text"],
+.builder-block input[type="file"],
+.builder-block textarea,
+.builder-block select {
+    display: block;
+    width: 100%;
+    margin-top: 0.35rem;
+}
+
+.builder-check {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0.75rem 0;
+}
+
+.builder-check input[type="checkbox"] {
+    width: auto;
+    margin: 0;
+}
+
+.builder-image-preview {
+    display: block;
+    max-width: 100%;
+    max-height: 220px;
+    width: auto;
+    height: auto;
+    margin: 1rem 0;
+    border-radius: 8px;
+    object-fit: contain;
+}
+
+/* Ruudustiku seaded adminis */
+
+.builder-grid-settings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.builder-grid-items {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.builder-grid-item {
+    min-width: 0;
+    padding: 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+}
+
+.builder-grid-item[hidden] {
+    display: none;
+}
+
+.builder-grid-item summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+/* Avalehe plokid */
+
+.homepage-blocks {
+    padding: 2rem 0 4rem;
+}
+
+.homepage-block {
+    margin: 0 0 1.75rem;
+}
+
+.homepage-block h1,
+.homepage-block h2,
+.homepage-block p {
+    margin-top: 0;
+}
+
+.homepage-block-text {
+    max-width: 75ch;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.homepage-block-image img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: 12px;
+}
+
+.homepage-block-image figcaption {
+    margin-top: 0.5rem;
+    color: var(--muted);
+}
+
+.homepage-block-events .event + .event {
+    margin-top: 1rem;
+}
+
+/* Avalehe ruudustik */
+
+.homepage-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--grid-columns, 3), minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.homepage-grid-card {
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    overflow-wrap: anywhere;
+}
+
+.homepage-grid-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 400px;
+    margin-bottom: 1rem;
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+/*
+ * Kui hiir on lahtri kohal või lahtris on klaviatuurifookus,
+ * kuvatakse kogu pilt õiges proportsioonis.
+ */
+.homepage-grid-card:hover img,
+.homepage-grid-card:focus-within img {
+    max-height: none;
+    object-fit: contain;
+}
+
+.homepage-grid-card h3 {
+    margin: 0 0 0.75rem;
+}
+
+.homepage-grid-card p {
+    white-space: pre-line;
+}
+
+.homepage-grid-card .button {
+    margin-top: 0.5rem;
+}
+
+@media (max-width: 800px) {
+    .homepage-grid {
+        grid-template-columns: repeat(
+            min(2, var(--grid-columns, 3)),
+                                      minmax(0, 1fr)
+        );
+    }
+}
+
+@media (max-width: 600px) {
+    .builder-controls {
+        width: 100%;
+    }
+
+    .builder-controls button {
+        flex: 1;
+    }
+
+    .homepage-blocks {
+        padding-top: 1.25rem;
+    }
+
+    .homepage-grid {
+        grid-template-columns: 1fr;
+    }
+}
