@@ -1,0 +1,16 @@
+{
+  "name": "Pelmeeni Pataljon",
+  "tagline": "Sinu järgmine mänguseltskond ootab.",
+  "intro": "Pelmeeni Pataljon on mängurite kogukond.",
+  "discord": "https://discord.gg/NAIDIS",
+  "email": "",
+  "events": [
+    {
+      "title": "Näidisüritus",
+      "details": "Ürituse kirjeldus ja aeg.",
+      "label": "Tulemas"
+    }
+  ],
+  "lives": [],
+  "gallery": []
+}
