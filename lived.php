@@ -98,5 +98,10 @@ allowfullscreen>
 <?php endif; ?>
 <?php endif; ?>
 </main>
+<footer class="site-footer">
+<div class="container">
+<p>&copy; <?= date('Y') ?> <?= e($name) ?>. Kõik õigused kaitstud.</p>
+</div>
+</footer>
 </body>
 </html>

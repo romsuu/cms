@@ -1,0 +1,14 @@
+{
+  "primary_color": "#91f2c3",
+  "secondary_color": "#30394b",
+  "background_color": "#10131c",
+  "text_color": "#f5f7fb",
+  "muted_text_color": "#aab3c5",
+  "header_bg_color": "#191e2b",
+  "card_bg_color": "#191e2b",
+  "border_color": "#30394b",
+  "logo_url": "",
+  "favicon_url": "",
+  "site_override_css": "",
+  "header_css": ""
+}

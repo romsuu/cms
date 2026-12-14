@@ -26,6 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
   if (!hash_equals($_SESSION['csrf'], $token)) {
     $error = 'Päring aegus. Laadi leht uuesti ja proovi uuesti.';
+
   } elseif (isset($_POST['login'])) {
     $password = (string) ($_POST['password'] ?? '');
 
@@ -39,102 +40,141 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $error = 'Vale parool.';
+
   } elseif (!empty($_SESSION['logged_in']) && isset($_POST['logout'])) {
     $_SESSION = [];
     session_destroy();
 
     header('Location: index.php');
     exit;
+
+  } elseif (!empty($_SESSION['logged_in']) && isset($_POST['save_theme'])) {
+    $themeInput = [
+      'background' => (string) ($_POST['theme_background'] ?? ''),
+      'surface' => (string) ($_POST['theme_surface'] ?? ''),
+      'surface_light' => (string) ($_POST['theme_surface_light'] ?? ''),
+      'text' => (string) ($_POST['theme_text'] ?? ''),
+      'muted' => (string) ($_POST['theme_muted'] ?? ''),
+      'accent' => (string) ($_POST['theme_accent'] ?? ''),
+      'accent_dark' => (string) ($_POST['theme_accent_dark'] ?? ''),
+      'border' => (string) ($_POST['theme_border'] ?? ''),
+      'logo' => (string) ($_POST['theme_logo'] ?? '')
+    ];
+
+    if (saveTheme($themeInput)) {
+      $notice = 'Välimuse seaded salvestatud.';
+    } else {
+      $error = 'Välimuse salvestamine ebaõnnestus. Kontrolli theme-kausta õigusi.';
+    }
+
   } elseif (
     !empty($_SESSION['logged_in'])
     && (
-      isset($_POST['save'])
+      isset($_POST['save_info'])
+      || isset($_POST['save_events'])
       || isset($_POST['add_event'])
+      || isset($_POST['save_lives'])
       || isset($_POST['add_live'])
     )
   ) {
     $data = loadContent();
+    $noticeText = '';
 
-    $data['name'] = trim((string) ($_POST['name'] ?? ''));
-    $data['tagline'] = trim((string) ($_POST['tagline'] ?? ''));
-    $data['intro'] = trim((string) ($_POST['intro'] ?? ''));
+    if (isset($_POST['save_info'])) {
+      $data['name'] = trim((string) ($_POST['name'] ?? ''));
+      $data['tagline'] = trim((string) ($_POST['tagline'] ?? ''));
+      $data['intro'] = trim((string) ($_POST['intro'] ?? ''));
 
-    $discord = trim((string) ($_POST['discord'] ?? ''));
-    $discordParts = parse_url($discord);
-    $data['discord'] = (
-      $discordParts
-      && strtolower((string) ($discordParts['scheme'] ?? '')) === 'https'
-      && !empty($discordParts['host'])
-    ) ? $discord : '#';
+      $discord = trim((string) ($_POST['discord'] ?? ''));
+      $discordParts = parse_url($discord);
 
-    $email = trim((string) ($_POST['email'] ?? ''));
-    $data['email'] = filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : '';
+      $data['discord'] = (
+        $discordParts
+        && strtolower((string) ($discordParts['scheme'] ?? '')) === 'https'
+        && !empty($discordParts['host'])
+      ) ? $discord : '#';
 
-    $events = [];
-    $eventTitles = $_POST['event_title'] ?? [];
-    $eventDetails = $_POST['event_details'] ?? [];
-    $eventLabels = $_POST['event_label'] ?? [];
+      $email = trim((string) ($_POST['email'] ?? ''));
+      $data['email'] = filter_var($email, FILTER_VALIDATE_EMAIL)
+      ? $email
+      : '';
 
-    foreach ($eventTitles as $i => $title) {
-      $title = trim((string) $title);
+      $noticeText = 'Lehe info salvestatud.';
 
-      if ($title !== '') {
+    } elseif (isset($_POST['save_events']) || isset($_POST['add_event'])) {
+      $events = [];
+      $eventTitles = $_POST['event_title'] ?? [];
+      $eventDetails = $_POST['event_details'] ?? [];
+      $eventLabels = $_POST['event_label'] ?? [];
+
+      if (is_array($eventTitles)) {
+        foreach ($eventTitles as $i => $title) {
+          $title = trim((string) $title);
+
+          if ($title !== '') {
+            $events[] = [
+              'title' => $title,
+              'details' => trim((string) ($eventDetails[$i] ?? '')),
+              'label' => trim((string) ($eventLabels[$i] ?? 'Info')) ?: 'Info'
+            ];
+          }
+        }
+      }
+
+      if (isset($_POST['add_event'])) {
         $events[] = [
-          'title' => $title,
-          'details' => trim((string) ($eventDetails[$i] ?? '')),
-          'label' => trim((string) ($eventLabels[$i] ?? 'Info')) ?: 'Info'
+          'title' => 'Uus üritus',
+          'details' => '',
+          'label' => 'Tulemas'
         ];
       }
-    }
 
-    if (isset($_POST['add_event'])) {
-      $events[] = [
-        'title' => 'Uus üritus',
-        'details' => '',
-        'label' => 'Tulemas'
-      ];
-    }
+      $data['events'] = array_values($events);
+      $noticeText = 'Üritused salvestatud.';
 
-    $data['events'] = array_values($events);
+    } elseif (isset($_POST['save_lives']) || isset($_POST['add_live'])) {
+      $lives = [];
+      $liveTitles = $_POST['live_title'] ?? [];
+      $liveUrls = $_POST['live_url'] ?? [];
+      $liveDates = $_POST['live_date'] ?? [];
+      $liveStatuses = $_POST['live_status'] ?? [];
 
-    $lives = [];
-    $liveTitles = $_POST['live_title'] ?? [];
-    $liveUrls = $_POST['live_url'] ?? [];
-    $liveDates = $_POST['live_date'] ?? [];
-    $liveStatuses = $_POST['live_status'] ?? [];
+      if (is_array($liveTitles)) {
+        foreach ($liveTitles as $i => $title) {
+          $title = trim((string) $title);
 
-    foreach ($liveTitles as $i => $title) {
-      $title = trim((string) $title);
+          if ($title !== '') {
+            $status = (string) ($liveStatuses[$i] ?? 'Salvestus');
 
-      if ($title !== '') {
-        $status = (string) ($liveStatuses[$i] ?? 'Salvestus');
+            $lives[] = [
+              'title' => $title,
+              'url' => trim((string) ($liveUrls[$i] ?? '')),
+              'date' => trim((string) ($liveDates[$i] ?? '')),
+              'status' => in_array(
+                $status,
+                ['Praegu live’is', 'Salvestus'],
+                true
+              ) ? $status : 'Salvestus'
+            ];
+          }
+        }
+      }
 
+      if (isset($_POST['add_live'])) {
         $lives[] = [
-          'title' => $title,
-          'url' => trim((string) ($liveUrls[$i] ?? '')),
-          'date' => trim((string) ($liveDates[$i] ?? '')),
-          'status' => in_array(
-            $status,
-            ['Praegu live’is', 'Salvestus'],
-            true
-          ) ? $status : 'Salvestus'
+          'title' => 'Uus video',
+          'url' => '',
+          'date' => '',
+          'status' => 'Salvestus'
         ];
       }
-    }
 
-    if (isset($_POST['add_live'])) {
-      $lives[] = [
-        'title' => 'Uus video',
-        'url' => '',
-        'date' => '',
-        'status' => 'Salvestus'
-      ];
+      $data['lives'] = array_values($lives);
+      $noticeText = 'Videod salvestatud.';
     }
-
-    $data['lives'] = array_values($lives);
 
     if (saveContent($data)) {
-      $notice = 'Muudatused salvestatud.';
+      $notice = $noticeText;
     } else {
       $error = 'Salvestamine ebaõnnestus. Kontrolli storage-kausta failiõigusi.';
     }
@@ -142,6 +182,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $data = loadContent();
+$theme = loadTheme();
+
 $loggedIn = !empty($_SESSION['logged_in']);
 $events = is_array($data['events'] ?? null) ? $data['events'] : [];
 $lives = is_array($data['lives'] ?? null) ? $data['lives'] : [];
@@ -152,47 +194,11 @@ $lives = is_array($data['lives'] ?? null) ? $data['lives'] : [];
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10131c">
-<title>Admin — <?= e((string) ($data['name'] ?? 'Pelmeeni Pataljon')) ?></title>
-<link rel="stylesheet" href="../assets/site.css">
 
-<style>
-.admin-main { max-width: 800px; padding: 32px 0 60px; }
-.panel {
-  padding: 24px;
-  margin: 18px 0;
-  border: 1px solid #30394b;
-  border-radius: 16px;
-  background: #191e2b;
-}
-label { display: block; margin: 15px 0 6px; font-weight: 700; }
-input, textarea, select {
-  width: 100%;
-  padding: 11px 12px;
-  border: 1px solid #3a455b;
-  border-radius: 9px;
-  background: #10131c;
-  color: #f5f7fb;
-  font: inherit;
-}
-textarea { min-height: 90px; resize: vertical; }
-button {
-  display: inline-block;
-  margin: 14px 8px 0 0;
-  padding: 11px 16px;
-  border: 0;
-  border-radius: 9px;
-  background: #91f2c3;
-  color: #102019;
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
-}
-button.secondary { background: #30394b; color: #fff; }
-.message { padding: 12px; border-radius: 9px; background: #20372f; }
-.error { background: #482b32; }
-.item { padding: 16px 0; border-top: 1px solid #30394b; }
-.hint { color: #aab3c5; }
-</style>
+<title>Admin — <?= e((string) ($data['name'] ?? 'Pelmeeni Pataljon')) ?></title>
+
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/admin.css">
 </head>
 
 <body>
@@ -203,14 +209,16 @@ require __DIR__ . '/../includes/header.php';
 
 <main class="container admin-main">
 <h1>Admin-paneel</h1>
-<p class="hint">Muuda avaliku lehe infot, üritusi ja YouTube’i videoid.</p>
+<p class="hint">
+Muuda avaliku lehe infot, välimust, üritusi ja YouTube’i videoid.
+</p>
 
 <?php if ($error !== ''): ?>
-<p class="message error"><?= e($error) ?></p>
+<p class="message error" role="alert"><?= e($error) ?></p>
 <?php endif; ?>
 
 <?php if ($notice !== ''): ?>
-<p class="message"><?= e($notice) ?></p>
+<p class="message" role="status"><?= e($notice) ?></p>
 <?php endif; ?>
 
 <?php if (!$loggedIn): ?>
@@ -218,7 +226,11 @@ require __DIR__ . '/../includes/header.php';
 <h2>Admini sisselogimine</h2>
 
 <form method="post">
-<input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
+<input
+type="hidden"
+name="csrf"
+value="<?= e($_SESSION['csrf']) ?>"
+>
 
 <label for="password">Parool</label>
 <input
@@ -229,17 +241,127 @@ required
 autocomplete="current-password"
 >
 
-<button name="login" value="1">Logi sisse</button>
+<button type="submit" name="login" value="1">
+Logi sisse
+</button>
 </form>
 </section>
 <?php else: ?>
-
 <?php require __DIR__ . '/../includes/admin_menu.php'; ?>
 
-<form method="post">
-<input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
+<div class="admin-layout">
+<nav class="admin-sidebar" aria-label="Admini sektsioonid">
+<strong>Liigu sektsiooni</strong>
+<a href="#appearance">Välimus ja logo</a>
+<a href="#site-info">Lehe info</a>
+<a href="#events">Üritused</a>
+<a href="#lives">YouTube’i lived ja salvestused</a>
+</nav>
 
-<section class="panel">
+<div class="admin-content">
+<section class="panel" id="appearance">
+<h2>Välimus ja logo</h2>
+<p class="hint">
+Vali värvid ja sisesta logo HTTPS-link või kohalik failitee.
+Kohaliku logo saab panna kausta
+<code>theme/assets/logo/</code>.
+</p>
+
+<form method="post">
+<input
+type="hidden"
+name="csrf"
+value="<?= e($_SESSION['csrf']) ?>"
+>
+
+<label for="theme_background">Taustavärv</label>
+<input
+id="theme_background"
+name="theme_background"
+type="color"
+value="<?= e($theme['background']) ?>"
+>
+
+<label for="theme_surface">Pind ja kaardid</label>
+<input
+id="theme_surface"
+name="theme_surface"
+type="color"
+value="<?= e($theme['surface']) ?>"
+>
+
+<label for="theme_surface_light">Heledam pind</label>
+<input
+id="theme_surface_light"
+name="theme_surface_light"
+type="color"
+value="<?= e($theme['surface_light']) ?>"
+>
+
+<label for="theme_text">Tekst</label>
+<input
+id="theme_text"
+name="theme_text"
+type="color"
+value="<?= e($theme['text']) ?>"
+>
+
+<label for="theme_muted">Teisene tekst</label>
+<input
+id="theme_muted"
+name="theme_muted"
+type="color"
+value="<?= e($theme['muted']) ?>"
+>
+
+<label for="theme_accent">Aktsentvärv</label>
+<input
+id="theme_accent"
+name="theme_accent"
+type="color"
+value="<?= e($theme['accent']) ?>"
+>
+
+<label for="theme_accent_dark">Tume aktsent</label>
+<input
+id="theme_accent_dark"
+name="theme_accent_dark"
+type="color"
+value="<?= e($theme['accent_dark']) ?>"
+>
+
+<label for="theme_border">Äärise värv</label>
+<input
+id="theme_border"
+name="theme_border"
+type="text"
+value="<?= e($theme['border']) ?>"
+placeholder="#30394b või rgba(255, 255, 255, .09)"
+>
+
+<label for="theme_logo">Logo HTTPS-link või kohalik failitee</label>
+<input
+id="theme_logo"
+name="theme_logo"
+type="text"
+value="<?= e($theme['logo']) ?>"
+placeholder="theme/assets/logo/logo.png"
+>
+
+<button type="submit" name="save_theme" value="1">
+Salvesta välimus
+</button>
+</form>
+</section>
+
+<form method="post">
+<input
+type="hidden"
+name="csrf"
+value="<?= e($_SESSION['csrf']) ?>"
+>
+
+<section class="panel" id="site-info">
 <h2>Lehe info</h2>
 
 <label for="name">Kogukonna nimi</label>
@@ -257,7 +379,10 @@ value="<?= e((string) ($data['tagline'] ?? '')) ?>"
 >
 
 <label for="intro">Tutvustus</label>
-<textarea id="intro" name="intro"><?= e((string) ($data['intro'] ?? '')) ?></textarea>
+<textarea
+id="intro"
+name="intro"
+><?= e((string) ($data['intro'] ?? '')) ?></textarea>
 
 <label for="discord">Discordi kutselink</label>
 <input
@@ -274,9 +399,21 @@ name="email"
 type="email"
 value="<?= e((string) ($data['email'] ?? '')) ?>"
 >
-</section>
 
-<section class="panel">
+<button type="submit" name="save_info" value="1">
+Salvesta lehe info
+</button>
+</section>
+</form>
+
+<form method="post">
+<input
+type="hidden"
+name="csrf"
+value="<?= e($_SESSION['csrf']) ?>"
+>
+
+<section class="panel" id="events">
 <h2>Üritused</h2>
 <p class="hint">
 Tühjenda ürituse pealkiri ja salvesta selle kustutamiseks.
@@ -286,32 +423,52 @@ Tühjenda ürituse pealkiri ja salvesta selle kustutamiseks.
 <div class="item">
 <h3>Üritus <?= $i + 1 ?></h3>
 
-<label>Pealkiri</label>
+<label for="event_title_<?= $i ?>">Pealkiri</label>
 <input
+id="event_title_<?= $i ?>"
 name="event_title[]"
 value="<?= e((string) ($event['title'] ?? '')) ?>"
 >
 
-<label>Kirjeldus või aeg</label>
+<label for="event_details_<?= $i ?>">Kirjeldus või aeg</label>
 <input
+id="event_details_<?= $i ?>"
 name="event_details[]"
 value="<?= e((string) ($event['details'] ?? '')) ?>"
 >
 
-<label>Silt</label>
+<label for="event_label_<?= $i ?>">Silt</label>
 <input
+id="event_label_<?= $i ?>"
 name="event_label[]"
 value="<?= e((string) ($event['label'] ?? 'Info')) ?>"
 >
 </div>
 <?php endforeach; ?>
 
-<button class="secondary" name="add_event" value="1">
+<button
+class="secondary"
+type="submit"
+name="add_event"
+value="1"
+>
 Lisa üritus
 </button>
-</section>
 
-<section class="panel">
+<button type="submit" name="save_events" value="1">
+Salvesta üritused
+</button>
+</section>
+</form>
+
+<form method="post">
+<input
+type="hidden"
+name="csrf"
+value="<?= e($_SESSION['csrf']) ?>"
+>
+
+<section class="panel" id="lives">
 <h2>YouTube’i lived ja salvestused</h2>
 <p class="hint">
 Lisa YouTube’i video-, live- või lühilink.
@@ -322,28 +479,31 @@ Tühjenda pealkiri ja salvesta video kustutamiseks.
 <div class="item">
 <h3>Video <?= $i + 1 ?></h3>
 
-<label>Pealkiri</label>
+<label for="live_title_<?= $i ?>">Pealkiri</label>
 <input
+id="live_title_<?= $i ?>"
 name="live_title[]"
 value="<?= e((string) ($live['title'] ?? '')) ?>"
 >
 
-<label>YouTube’i link</label>
+<label for="live_url_<?= $i ?>">YouTube’i link</label>
 <input
+id="live_url_<?= $i ?>"
 name="live_url[]"
 type="url"
 value="<?= e((string) ($live['url'] ?? '')) ?>"
 >
 
-<label>Kuupäev</label>
+<label for="live_date_<?= $i ?>">Kuupäev</label>
 <input
+id="live_date_<?= $i ?>"
 name="live_date[]"
 value="<?= e((string) ($live['date'] ?? '')) ?>"
 placeholder="Näiteks 14.12.2026"
 >
 
-<label>Staatus</label>
-<select name="live_status[]">
+<label for="live_status_<?= $i ?>">Staatus</label>
+<select id="live_status_<?= $i ?>" name="live_status[]">
 <option
 value="Salvestus"
 <?= ($live['status'] ?? '') === 'Salvestus' ? 'selected' : '' ?>
@@ -361,18 +521,39 @@ Praegu live’is
 </div>
 <?php endforeach; ?>
 
-<button class="secondary" name="add_live" value="1">
+<button
+class="secondary"
+type="submit"
+name="add_live"
+value="1"
+>
 Lisa YouTube’i video
 </button>
-</section>
 
-<button name="save" value="1">Salvesta muudatused</button>
+<button type="submit" name="save_lives" value="1">
+Salvesta videod
+</button>
+</section>
 </form>
 
 <form method="post">
-<input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
-<button class="secondary" name="logout" value="1">Logi välja</button>
+<input
+type="hidden"
+name="csrf"
+value="<?= e($_SESSION['csrf']) ?>"
+>
+
+<button
+class="secondary"
+type="submit"
+name="logout"
+value="1"
+>
+Logi välja
+</button>
 </form>
+</div>
+</div>
 <?php endif; ?>
 </main>
 </body>

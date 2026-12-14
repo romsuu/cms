@@ -1,104 +1,151 @@
 .admin-main {
-    max-width: 800px;
+    max-width: 1100px;
     padding: 32px 0 60px;
 }
 
 .panel {
     padding: 24px;
     margin: 18px 0;
-    border: 1px solid #30394b;
+    border: 1px solid var(--border);
     border-radius: 16px;
-    background: #191e2b;
+    background: var(--surface);
 }
 
-label {
+.admin-main label {
     display: block;
     margin: 15px 0 6px;
     font-weight: 700;
 }
 
-input,
-textarea {
+.admin-main input,
+.admin-main textarea,
+.admin-main select {
     width: 100%;
     padding: 11px 12px;
-    border: 1px solid #3a455b;
+    border: 1px solid var(--border);
     border-radius: 9px;
-    background: #10131c;
-    color: #f5f7fb;
+    background: var(--bg);
+    color: var(--text);
     font: inherit;
 }
 
-textarea {
+.admin-main input[type="color"] {
+    min-height: 48px;
+    padding: 4px;
+}
+
+.admin-main textarea {
     min-height: 90px;
     resize: vertical;
 }
 
-button {
+.admin-main button {
     display: inline-block;
     margin: 14px 8px 0 0;
     padding: 11px 16px;
     border: 0;
     border-radius: 9px;
-    background: #91f2c3;
+    background: var(--accent);
     color: #102019;
     font: inherit;
     font-weight: 800;
     cursor: pointer;
 }
 
-button.secondary {
-    background: #30394b;
-    color: #fff;
+.admin-main button.secondary {
+    border: 1px solid var(--border);
+    background: var(--surface-light);
+    color: var(--text);
 }
 
-button.delete-button {
-    background: #8f3848;
-    color: #fff;
-}
-
-button.delete-button:hover {
-    background: #ad4658;
-}
-
-.message {
+.admin-main .message {
     padding: 12px;
     border-radius: 9px;
-    background: #20372f;
+    background: var(--accent-dark);
 }
 
-.error {
+.admin-main .error {
     background: #482b32;
 }
 
-.item {
+.admin-main .item {
     padding: 16px 0;
-    border-top: 1px solid #30394b;
+    border-top: 1px solid var(--border);
 }
 
-.hint {
-    color: #aab3c5;
+.admin-main .hint {
+    color: var(--muted);
 }
 
-.drop-zone {
-    padding: 28px;
-    border: 2px dashed #526178;
-    border-radius: 12px;
-    background: #10131c;
-    text-align: center;
+/* Admini lehe paigutus */
+.admin-layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
 }
 
-.drop-zone.drag-over {
-    border-color: #91f2c3;
-    background: #152b25;
+.admin-sidebar {
+    position: sticky;
+    top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
 }
 
-.drop-zone input {
-    max-width: 100%;
-    margin-top: 8px;
+.admin-sidebar strong {
+    padding: 4px 10px 8px;
+    color: var(--muted);
 }
 
-.file-status {
-    margin-bottom: 0;
-    color: #aab3c5;
-    overflow-wrap: anywhere;
+.admin-sidebar a {
+    display: block;
+    padding: 10px;
+    border-radius: 8px;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.admin-sidebar a:hover,
+.admin-sidebar a:focus-visible {
+    background: var(--surface-light);
+    color: var(--accent);
+}
+
+.admin-sidebar a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.admin-content {
+    min-width: 0;
+}
+
+.admin-content > .panel:first-child {
+    margin-top: 0;
+}
+
+.admin-content .panel {
+    scroll-margin-top: 16px;
+}
+
+@media (max-width: 700px) {
+    .admin-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .admin-sidebar {
+        position: static;
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .admin-sidebar strong {
+        flex-basis: 100%;
+    }
 }

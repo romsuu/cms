@@ -1,16 +1,33 @@
 {
-  "name": "Pelmeeni Pataljon",
-  "tagline": "Sinu järgmine mänguseltskond ootab.",
-  "intro": "Pelmeeni Pataljon on mängurite kogukond.",
-  "discord": "https://discord.gg/NAIDIS",
-  "email": "",
-  "events": [
-    {
-      "title": "Näidisüritus",
-      "details": "Ürituse kirjeldus ja aeg.",
-      "label": "Tulemas"
-    }
-  ],
-  "lives": [],
-  "gallery": []
+    "name": "Pelmeeni Pataljon",
+    "tagline": "Sinu järgmine mänguseltskond ootab.",
+    "intro": "Pelmeeni Pataljon on sõbralik mängurite kogukond, kus saad leida mängukaaslasi, liituda üritustega ja jagada häid mänguhetki.",
+    "discord": "https:\/\/discord.gg\/SINU-KUTSE-LINK",
+    "email": "sinuaadress@example.com",
+    "events": [
+        {
+            "title": "Kogukonna mänguõhtu",
+            "details": "Lisa siia kuupäev ja kellaaeg.",
+            "label": "Tulemas"
+        },
+        {
+            "title": "Steam’i võtmete loosimine",
+            "details": "Lisa siia loosimise tingimused ja aeg.",
+            "label": "Loosimine"
+        }
+    ],
+    "lives": [],
+  "gallery": [],
+  "theme": {
+    "primary_color": "#91f2c3",
+    "secondary_color": "#30394b",
+    "background_color": "#10131c",
+    "text_color": "#f5f7fb",
+    "muted_text_color": "#aab3c5",
+    "header_bg_color": "#191e2b",
+    "card_bg_color": "#191e2b",
+    "border_color": "#30394b",
+    "logo_url": "",
+    "favicon_url": ""
+  }
 }

@@ -22,6 +22,7 @@ $events = is_array($data['events'] ?? null) ? $data['events'] : [];
 </head>
 
 <body>
+<!-- AVALEHE-TEST-123 -->
 <?php
 $basePath = '';
 require __DIR__ . '/includes/header.php';

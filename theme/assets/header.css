@@ -1,0 +1,15 @@
+.site-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.site-brand img {
+    display: block;
+    max-height: 48px;
+    width: auto;
+}
+
+.site-brand .site-title {
+    line-height: 1.1;
+}
