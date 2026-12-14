@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 require __DIR__ . '/config.php';
 require __DIR__ . '/includes/functions.php';
+require __DIR__ . '/includes/layout.php';
 
 $data = loadContent();
 $name = (string) ($data['name'] ?? 'Pelmeeni Pataljon');
+$layout = loadLayout();
 $allLives = is_array($data['lives'] ?? null) ? array_reverse($data['lives']) : [];
 
 $lives = [];
@@ -34,6 +36,9 @@ $videosOnPage = array_slice($lives, ($page - 1) * $perPage, $perPage);
 <meta name="theme-color" content="#10131c">
 <title>Lived — <?= e($name) ?></title>
 <link rel="stylesheet" href="assets/site.css">
+<?php if ($layout === 'gaming'): ?>
+<link rel="stylesheet" href="theme/layouts/gaming.css">
+<?php endif; ?>
 </head>
 
 <body>

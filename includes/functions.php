@@ -102,7 +102,6 @@ function loadTheme(): array
         : $defaults[$key];
     }
 
-    // Lubame piiratud rgba() kuju ja hex-värvi.
     $border = (string) $theme['border'];
 
     if (
@@ -133,7 +132,6 @@ function sanitizeLogoPath(string $value): string
         return '';
     }
 
-    // Välise logo puhul lubame ainult HTTPS-aadressi.
     if (filter_var($value, FILTER_VALIDATE_URL)) {
         $parts = parse_url($value);
 
@@ -148,7 +146,6 @@ function sanitizeLogoPath(string $value): string
         return '';
     }
 
-    // Kohalik logo peab asuma theme/assets/logo/ sees.
     if (
         str_starts_with($value, 'theme/assets/logo/')
         && !str_contains($value, '..')
@@ -160,8 +157,102 @@ function sanitizeLogoPath(string $value): string
     return '';
 }
 
+/**
+ * Loeb olemasoleva teemafaili JSON-objektina.
+ *
+ * Vigase, puuduva või loetamatu faili korral tagastab null.
+ */
+function readThemeConfig(): ?array
+{
+    $path = themeConfigPath();
+
+    if (!is_file($path) || !is_readable($path)) {
+        return null;
+    }
+
+    $raw = @file_get_contents($path);
+
+    if ($raw === false) {
+        return null;
+    }
+
+    $object = json_decode($raw);
+
+    if (json_last_error() !== JSON_ERROR_NONE || !is_object($object)) {
+        return null;
+    }
+
+    $data = json_decode($raw, true);
+
+    return is_array($data) ? $data : null;
+}
+
+/**
+ * Kirjutab teemaseaded esmalt ajutisse faili ja seejärel
+ * asendab olemasoleva konfiguratsiooni.
+ */
+function writeThemeConfig(array $config): bool
+{
+    $path = themeConfigPath();
+    $directory = dirname($path);
+
+    if (!is_dir($directory) || !is_writable($directory)) {
+        return false;
+    }
+
+    if (!is_file($path) || !is_readable($path)) {
+        return false;
+    }
+
+    $json = json_encode(
+        (object) $config,
+                        JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+    );
+
+    if ($json === false) {
+        return false;
+    }
+
+    $temporaryPath = @tempnam($directory, '.theme-');
+
+    if ($temporaryPath === false) {
+        return false;
+    }
+
+    $contents = $json . PHP_EOL;
+    $written = @file_put_contents($temporaryPath, $contents, LOCK_EX);
+
+    if ($written === false || $written !== strlen($contents)) {
+        @unlink($temporaryPath);
+        return false;
+    }
+
+    $permissions = @fileperms($path);
+
+    if ($permissions !== false) {
+        @chmod($temporaryPath, $permissions & 0777);
+    }
+
+    if (!@rename($temporaryPath, $path)) {
+        @unlink($temporaryPath);
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * Salvestab käsitsi sisestatud värvid ja logo.
+ * Muud olemasolevad JSON-väljad jäävad alles.
+ */
 function saveTheme(array $theme): bool
 {
+    $existing = readThemeConfig();
+
+    if ($existing === null) {
+        return false;
+    }
+
     $defaults = defaultTheme();
     $clean = [];
 
@@ -197,26 +288,80 @@ function saveTheme(array $theme): bool
 
     $clean['logo'] = sanitizeLogoPath((string) ($theme['logo'] ?? ''));
 
-    $json = json_encode(
-        $clean,
-        JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
-    );
+    return writeThemeConfig(array_replace($existing, $clean));
+}
 
-    if ($json === false) {
+/**
+ * Aktiveerib valmis teema värvid olemasolevat logo muutmata.
+ *
+ * Kui logo väli puudub, jääb see puuduma. Praegune loadTheme()
+ * kasutab sel juhul vaikimisi tühja logo.
+ */
+function activateThemePreset(array $colors): bool
+{
+    $existing = readThemeConfig();
+
+    if ($existing === null) {
         return false;
     }
 
-    $directory = dirname(themeConfigPath());
+    /*
+     * Kui aktiivne logo on olemas, peab see olema tekst ning
+     * vastama praeguse süsteemi logo valideerimisreeglitele.
+     */
+    if (array_key_exists('logo', $existing)) {
+        if (!is_string($existing['logo'])) {
+            return false;
+        }
 
-    if (!is_dir($directory) || !is_writable($directory)) {
+        if (sanitizeLogoPath($existing['logo']) !== $existing['logo']) {
+            return false;
+        }
+    }
+
+    $clean = [];
+
+    foreach ([
+        'background',
+        'surface',
+        'surface_light',
+        'text',
+        'muted',
+        'accent',
+        'accent_dark'
+    ] as $key) {
+        if (!isset($colors[$key]) || !is_string($colors[$key])) {
+            return false;
+        }
+
+        $value = trim($colors[$key]);
+
+        if (!validHexColor($value)) {
+            return false;
+        }
+
+        $clean[$key] = strtolower($value);
+    }
+
+    if (!isset($colors['border']) || !is_string($colors['border'])) {
         return false;
     }
 
-    return file_put_contents(
-        themeConfigPath(),
-                             $json . PHP_EOL,
-                             LOCK_EX
-    ) !== false;
+    $border = trim($colors['border']);
+
+    if (
+        !validHexColor($border)
+        && !preg_match(
+            '/^rgba\(\s*(?:[0-9]{1,3}\s*,\s*){3}(?:0|1|0?\.\d+)\s*\)$/',
+                       $border
+        )
+    ) {
+        return false;
+    }
+
+    $clean['border'] = $border;
+
+    return writeThemeConfig(array_replace($existing, $clean));
 }
 
 function youtubeId(string $url): string
@@ -228,12 +373,16 @@ function youtubeId(string $url): string
     }
 
     $host = strtolower($parts['host']);
-    $path = trim($parts['path'] ?? '', '/');
+    $path = trim($parts['path'] ?? '/', '/');
     $id = '';
 
     if ($host === 'youtu.be') {
         $id = explode('/', $path)[0] ?? '';
-    } elseif (in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com'], true)) {
+    } elseif (in_array(
+        $host,
+        ['youtube.com', 'www.youtube.com', 'm.youtube.com'],
+        true
+    )) {
         if ($path === 'watch') {
             parse_str($parts['query'] ?? '', $query);
             $id = $query['v'] ?? '';

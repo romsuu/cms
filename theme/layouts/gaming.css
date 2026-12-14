@@ -1,0 +1,212 @@
+/*
+ * Pelmeeni Pataljon — Mänguriportaali kujundus
+ *
+ * Muudab saidi üldist visuaalset ilmet:
+ * päist, sisu laiust, pealkirju, nuppe, kaarte ja jalust.
+ *
+ * Värvid tulevad olemasolevatest CSS-muutujatest.
+ * Avalehe ehitaja ruudustiku veergude arvu, piltide
+ * paigutust ega plokkide järjekorda see fail ei muuda.
+ */
+
+/* Saidile veidi laiem üldpaigutus. */
+
+:root {
+    --width: 1200px;
+}
+
+body {
+    background:
+    radial-gradient(
+        ellipse at 85% 0%,
+        color-mix(in srgb, var(--accent) 12%, transparent),
+                    transparent 38%
+    ),
+    var(--bg);
+}
+
+/* Päis ja avalik navigatsioon. */
+
+.site-header {
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    border-bottom: 2px solid var(--accent);
+    backdrop-filter: blur(16px);
+}
+
+.site-header .nav {
+    min-height: 80px;
+}
+
+.site-header .brand {
+    gap: 12px;
+    font-size: 1.02rem;
+    letter-spacing: 0.06em;
+}
+
+.site-header .brand-mark {
+    border-radius: 8px;
+    box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.site-header .brand-logo {
+    display: block;
+    width: auto;
+    max-width: 180px;
+    max-height: 50px;
+    object-fit: contain;
+}
+
+.site-header nav {
+    gap: 22px;
+}
+
+.site-header nav a:not(.button) {
+    font-weight: 650;
+    transition: color 160ms ease;
+}
+
+.site-header nav a:not(.button):hover,
+.site-header nav a:not(.button):focus-visible {
+    color: var(--accent);
+}
+
+/* Pealkirjad ja sisuosad. */
+
+main h1 {
+    letter-spacing: -0.045em;
+}
+
+.section-head {
+    border-left: 3px solid var(--accent);
+    padding-left: 1rem;
+}
+
+.hero {
+    padding-top: 110px;
+    padding-bottom: 85px;
+}
+
+/* Nupud. */
+
+.button {
+    border-radius: 9px;
+    box-shadow: 0 6px 20px
+    color-mix(in srgb, var(--accent) 16%, transparent);
+    transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 9px 24px
+    color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.button:focus-visible {
+    outline: 3px solid var(--text);
+    outline-offset: 3px;
+}
+
+.button.secondary {
+    box-shadow: none;
+}
+
+/* Ühised avaliku saidi kaardid ja sisupaneelid. */
+
+.card,
+.event,
+.community,
+.video,
+.gallery-card,
+.homepage-grid-card {
+    border-color: var(--border);
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+}
+
+.card,
+.event,
+.video,
+.gallery-card {
+    border-top: 2px solid var(--accent);
+}
+
+.icon,
+.tag {
+    border: 1px solid
+    color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* Avalehe ehitaja plokkide visuaalne viimistlus. */
+
+.homepage-block-heading h1,
+.homepage-block-heading h2 {
+    text-wrap: balance;
+}
+
+.homepage-block-events > h2,
+.homepage-block-grid > h2 {
+    border-left: 3px solid var(--accent);
+    padding-left: 0.75rem;
+}
+
+/*
+ * Ruudustiku lahtri efekt.
+ *
+ * Lahter ei liigu ega muuda mõõtmeid. Klaviatuurifookuse
+ * efekt töötab siis, kui lahtris on fookustatav element.
+ * Piltide olemasolevat hover-käitumist see ei muuda.
+ */
+
+.homepage-grid-card {
+    transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.homepage-grid-card:hover,
+.homepage-grid-card:focus-within {
+    border-color: var(--accent);
+    box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.14),
+    0 0 20px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+/* Jalus. */
+
+footer {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+}
+
+/* Väiksemad ekraanid. */
+
+@media (max-width: 760px) {
+    .site-header .nav {
+        min-height: 64px;
+    }
+
+    .site-header nav {
+        gap: 10px 16px;
+    }
+
+    .hero {
+        padding-top: 70px;
+        padding-bottom: 50px;
+    }
+}
+
+/* Väldi üleminekuid ja liikumist, kui kasutaja seda eelistab. */
+
+@media (prefers-reduced-motion: reduce) {
+    .button,
+    .site-header nav a:not(.button),
+    .homepage-grid-card {
+        transition: none;
+    }
+
+    .button:hover {
+        transform: none;
+    }
+}

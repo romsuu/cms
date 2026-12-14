@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../config.php';
 require __DIR__ . '/../includes/functions.php';
+require __DIR__ . '/../includes/layout.php';
 
 $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 
@@ -20,6 +21,22 @@ if (empty($_SESSION['csrf'])) {
 
 $error = '';
 $notice = '';
+
+/*
+ * Valmis teemad asuvad eraldi failis.
+ * Kui fail puudub või selle sisu pole massiiv,
+ * jääb ülejäänud adminipaneel kasutatavaks.
+ */
+$themePresets = [];
+$presetsFile = __DIR__ . '/../theme/presets.php';
+
+if (is_file($presetsFile) && is_readable($presetsFile)) {
+  $loadedPresets = require $presetsFile;
+
+  if (is_array($loadedPresets)) {
+    $themePresets = $loadedPresets;
+  }
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $token = (string) ($_POST['csrf'] ?? '');
@@ -48,6 +65,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Location: index.php');
     exit;
 
+  } elseif (!empty($_SESSION['logged_in']) && isset($_POST['activate_layout'])) {
+    $layoutInput = $_POST['layout'] ?? null;
+    $layouts = availableLayouts();
+
+    if (!is_string($layoutInput) || !array_key_exists($layoutInput, $layouts)) {
+      $error = 'Valitud kujundusmalli ei leitud.';
+
+    } elseif (readLayoutConfig() === null) {
+      $error = 'Kujundusmalli seadistus on vigane või loetamatu. Faili ei kirjutatud üle.';
+
+    } elseif ($layoutInput === 'gaming' && (
+      !is_file(__DIR__ . '/../theme/layouts/gaming.css')
+      || !is_readable(__DIR__ . '/../theme/layouts/gaming.css')
+    )) {
+      $error = 'Mänguriportaali kujundusfail puudub või pole loetav: theme/layouts/gaming.css.';
+
+    } elseif (saveLayout($layoutInput)) {
+      $notice = 'Kujundusmall „' . $layouts[$layoutInput] . '” on aktiveeritud.';
+
+    } else {
+      $error = 'Kujundusmalli salvestamine ebaõnnestus. Kontrolli theme-kausta õigusi.';
+    }
+
+  } elseif (!empty($_SESSION['logged_in']) && isset($_POST['activate_theme'])) {
+    $presetKey = (string) ($_POST['theme_preset'] ?? '');
+    $preset = $themePresets[$presetKey] ?? null;
+
+    if (
+      !is_array($preset)
+      || !isset($preset['colors'])
+      || !is_array($preset['colors'])
+    ) {
+      $error = 'Valitud valmis teemat ei leitud.';
+
+    } elseif (!function_exists('activateThemePreset')) {
+      $error = 'Teema aktiveerimise funktsioon puudub. Kontrolli includes/functions.php faili.';
+
+    } elseif (activateThemePreset($preset['colors'])) {
+      $presetName = is_string($preset['name'] ?? null)
+      ? $preset['name']
+      : $presetKey;
+
+      $notice = 'Teema „' . $presetName . '” on aktiveeritud.';
+
+    } else {
+      $error = 'Teema aktiveerimine ebaõnnestus. Kontrolli theme/config.json faili, logo väärtust ja kausta õigusi.';
+    }
+
   } elseif (!empty($_SESSION['logged_in']) && isset($_POST['save_theme'])) {
     $themeInput = [
       'background' => (string) ($_POST['theme_background'] ?? ''),
@@ -64,7 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (saveTheme($themeInput)) {
       $notice = 'Välimuse seaded salvestatud.';
     } else {
-      $error = 'Välimuse salvestamine ebaõnnestus. Kontrolli theme-kausta õigusi.';
+      $error = 'Välimuse salvestamine ebaõnnestus. Kontrolli theme/config.json faili ja theme-kausta õigusi.';
     }
 
   } elseif (
@@ -184,6 +249,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $data = loadContent();
 $theme = loadTheme();
 
+$layouts = availableLayouts();
+$layoutConfig = readLayoutConfig();
+$activeLayout = $layoutConfig ?? 'classic';
+
 $loggedIn = !empty($_SESSION['logged_in']);
 $events = is_array($data['events'] ?? null) ? $data['events'] : [];
 $lives = is_array($data['lives'] ?? null) ? $data['lives'] : [];
@@ -261,6 +330,92 @@ Logi sisse
 <div class="admin-content">
 <section class="panel" id="appearance">
 <h2>Välimus ja logo</h2>
+
+<h3>Kujundusmall</h3>
+<p class="hint">
+Kujundusmall muudab avaliku saidi üldist välimust.
+See on värviteemast sõltumatu ega muuda saidi sisu või logo.
+</p>
+
+<?php if ($layoutConfig === null): ?>
+<p class="message error" role="alert">
+Kujundusmalli seadistus on vigane või loetamatu.
+Kasutusel on klassikaline vaikekujundus.
+Kontrolli faili <code>theme/layout.json</code>.
+Vigast faili ei kirjutata automaatselt üle.
+</p>
+<?php else: ?>
+<p>
+Aktiivne kujundusmall:
+<strong><?= e($layouts[$activeLayout]) ?></strong>
+</p>
+
+<form method="post">
+<input
+type="hidden"
+name="csrf"
+value="<?= e($_SESSION['csrf']) ?>"
+>
+
+<label for="layout">Vali kujundusmall</label>
+<select id="layout" name="layout" required>
+<?php foreach ($layouts as $layoutKey => $layoutName): ?>
+<option
+value="<?= e($layoutKey) ?>"
+<?= $layoutKey === $activeLayout ? 'selected' : '' ?>
+>
+<?= e($layoutName) ?>
+</option>
+<?php endforeach; ?>
+</select>
+
+<button type="submit" name="activate_layout" value="1">
+Aktiveeri kujundusmall
+</button>
+</form>
+<?php endif; ?>
+
+<h3>Valmis teemad</h3>
+<p class="hint">
+Vali valmis värviteema ja aktiveeri see kogu saidil.
+Olemasolev logo ja lehe sisu jäävad muutmata.
+Mõned fikseeritud CSS-värvid ei pruugi teemaga muutuda.
+</p>
+
+<?php if ($themePresets !== []): ?>
+<form method="post">
+<input
+type="hidden"
+name="csrf"
+value="<?= e($_SESSION['csrf']) ?>"
+>
+
+<label for="theme_preset">Valmis teema</label>
+<select id="theme_preset" name="theme_preset" required>
+<?php foreach ($themePresets as $presetKey => $preset): ?>
+<?php
+$presetName = is_array($preset) && is_string($preset['name'] ?? null)
+? $preset['name']
+: (string) $presetKey;
+?>
+<option value="<?= e((string) $presetKey) ?>">
+<?= e($presetName) ?>
+</option>
+<?php endforeach; ?>
+</select>
+
+<button type="submit" name="activate_theme" value="1">
+Aktiveeri teema
+</button>
+</form>
+<?php else: ?>
+<p class="message error">
+Valmis teemasid ei leitud. Kontrolli faili
+<code>theme/presets.php</code>.
+</p>
+<?php endif; ?>
+
+<h3>Käsitsi värvid ja logo</h3>
 <p class="hint">
 Vali värvid ja sisesta logo HTTPS-link või kohalik failitee.
 Kohaliku logo saab panna kausta

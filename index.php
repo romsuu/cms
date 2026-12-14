@@ -5,6 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/config.php';
 require __DIR__ . '/includes/functions.php';
 require __DIR__ . '/includes/homepage_builder.php';
+require __DIR__ . '/includes/layout.php';
 
 $data = loadContent();
 
@@ -18,6 +19,7 @@ $events = is_array($data['events'] ?? null)
 
 $builderEnabled = !empty($data['homepage_enabled']);
 $blocks = homepageBlocks($data);
+$layout = loadLayout();
 
 ?>
 <!doctype html>
@@ -41,6 +43,9 @@ content="<?= e((string) ($data['intro'] ?? '')) ?>"
 
 <link rel="stylesheet" href="assets/site.css">
 <link rel="stylesheet" href="assets/homepage-builder.css">
+<?php if ($layout === 'gaming'): ?>
+<link rel="stylesheet" href="theme/layouts/gaming.css">
+<?php endif; ?>
 </head>
 <body>
 
